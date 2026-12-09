@@ -156,18 +156,18 @@ exports.addAttachment = asyncHandler(async (req, res) => {
   let task;
   try {
     task = await findAccessibleTask(req);
+    task.attachments.push({
+      originalName: req.file.originalname,
+      filename: req.file.filename,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      uploadedBy: req.user.id,
+    });
+    await task.save();
   } catch (err) {
     removeFile(req.file?.filename); // don't leave orphaned uploads
     throw err;
   }
-  task.attachments.push({
-    originalName: req.file.originalname,
-    filename: req.file.filename,
-    mimeType: req.file.mimetype,
-    size: req.file.size,
-    uploadedBy: req.user.id,
-  });
-  await task.save();
   const attachment = task.attachments[task.attachments.length - 1];
   logActivity(req.user.id, task, 'attachment_added', `Attached ${attachment.originalName} to "${task.title}"`);
   res.status(201).json({ success: true, data: attachment, task });
